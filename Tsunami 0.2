@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Tsunami 0.2</title>
+<meta name="claude:search" content="Tsunami 0.2 is a small command-driven operating system that runs in the browser. You type commands into the Coding Area to open the home screen, run a setup that installs a built-in search engine, or launch Tonays, a pixel-art endless runner where a cat jumps over barrels. It has a deep-ocean look and works like a retro terminal desktop.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#e6f4f6;--panel:#fff;--ink:#0b2a3a;--mut:#4a6a78;--acc:#07758f;--line:#b4d6dc;--ok:#0b7a52;--err:#b3261e;--inp:#f6fcfd;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#03121c;--panel:#08202e;--ink:#dff3f7;--mut:#86aab6;--acc:#3cc7e6;--line:#14384a;--ok:#4fd8a0;--err:#ff8a80;--inp:#05182400}}
+:root[data-theme="dark"]{--bg:#03121c;--panel:#08202e;--ink:#dff3f7;--mut:#86aab6;--acc:#3cc7e6;--line:#14384a;--ok:#4fd8a0;--err:#ff8a80;--inp:#05182400}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+html,body{margin:0;min-height:100%}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:10}
+.mono{font-family:ui-monospace,"Cascadia Code",Consolas,Menlo,monospace}
+.v{display:none;min-height:100vh;padding:24px 20px 40px}
+.v.on{display:block}
+#top{display:none;position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--panel);border-bottom:1px solid var(--line);padding:10px 16px;gap:12px;align-items:center}
+body:not([data-v="code"]):not([data-v="game"]) #top{display:flex}
+#top b{font-size:15px;white-space:nowrap}
+.cmd{display:flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--inp);border-radius:6px;padding:0 12px;flex:1}
+.cmd span{color:var(--acc);font-weight:700}
+.cmd input{flex:1;min-width:0;background:none;border:0;outline:0;color:var(--ink);font:inherit;padding:11px 0}
+.cmd:focus-within{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc)}
+/* coding area */
+#v-code{display:none;flex-direction:column;align-items:center;justify-content:center;gap:10px}
+#v-code.on{display:flex}
+#v-code h1{font-size:clamp(34px,9vw,84px);margin:0;letter-spacing:-.03em;line-height:1}
+#v-code .sub{color:var(--mut);margin:0 0 14px}
+#v-code .cmd{width:min(640px,100%);flex:none;padding:0 16px}
+#v-code .cmd input{font-size:18px;padding:16px 0}
+#log{width:min(640px,100%);min-height:120px;font-size:14px;margin-top:8px}
+#log div{padding:2px 0;white-space:pre-wrap}
+.ok{color:var(--ok)}.err{color:var(--err)}.mut{color:var(--mut)}
+.wave{position:fixed;left:0;right:0;bottom:0;height:56px;pointer-events:none;opacity:.5;background:repeating-linear-gradient(90deg,var(--acc) 0 16px,transparent 16px 32px);-webkit-mask:linear-gradient(#000 0 8px,transparent 8px);mask:linear-gradient(#000 0 8px,transparent 8px)}
+/* home */
+.wrap{max-width:760px;margin:0 auto}
+h2{font-size:clamp(30px,6vw,48px);margin:8px 0 4px;letter-spacing:-.02em}
+#clock{color:var(--mut)}
+table{border-collapse:collapse;width:100%;margin-top:22px}
+td{padding:12px 0;border-top:1px solid var(--line);vertical-align:top}
+td:first-child{padding-right:20px;color:var(--acc);white-space:nowrap}
+.pill{display:inline-block;border:1px solid var(--line);border-radius:99px;padding:2px 12px;font-size:14px;color:var(--mut)}
+.pill.on{color:var(--ok);border-color:var(--ok)}
+/* setup */
+.bar{height:10px;background:var(--line);border-radius:5px;overflow:hidden;margin:20px 0}
+.bar i{display:block;height:100%;width:0;background:var(--acc);transition:width .8s}
+#steps li{color:var(--mut);padding:3px 0;list-style:none}
+#steps li.d{color:var(--ok)}#steps li.d::before{content:"✓ "}
+#steps li.c{color:var(--ink)}#steps li.c::before{content:"› "}
+/* search */
+.sbox{display:flex;gap:8px;margin:14px 0}
+.sbox input{flex:1;min-width:0;font:inherit;font-size:18px;padding:13px 16px;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:8px;outline:0}
+.sbox input:focus{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc)}
+button{font:inherit;cursor:pointer;border:1px solid var(--acc);background:var(--acc);color:var(--bg);border-radius:8px;padding:10px 18px}
+button.g{background:none;color:var(--acc)}
+button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.ans{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px 20px;margin-top:14px}
+.ans h3{margin:0 0 6px;font-size:20px}.ans p{margin:0}
+.rel{margin-top:14px;display:flex;flex-wrap:wrap;gap:8px}
+.rel button{padding:5px 14px;font-size:14px}
+/* game */
+#v-game{padding:12px;background:#02101a;color:#cfe9f0}
+#v-game .wrap{max-width:960px}
+canvas{display:block;width:100%;height:auto;image-rendering:pixelated;border:2px solid #1d5a73;background:#10304a;touch-action:manipulation}
+.gh{display:flex;justify-content:space-between;align-items:center;padding:8px 2px;font-size:14px}
+</style>
+</head>
+<body data-v="code">
+
+<div id="top"><b class="mono">Tsunami 0.2</b>
+<label class="cmd mono"><span>›</span><input id="in2" placeholder="Coding Area" autocomplete="off" spellcheck="false" aria-label="Coding Area"></label></div>
+
+<section id="v-code" class="v on">
+<h1 class="mono">Coding Area</h1>
+<p class="sub">Tsunami 0.2 · Bir komut yaz ve Enter’a bas. Yardım için <b>help</b> yaz.</p>
+<label class="cmd mono"><span>›</span><input id="in1" autofocus autocomplete="off" spellcheck="false" aria-label="Coding Area"></label>
+<div id="log" class="mono" aria-live="polite"></div>
+<div class="wave"></div>
+</section>
+
+<section id="v-home" class="v"><div class="wrap">
+<h2 class="mono">Tsunami 0.2</h2>
+<div id="clock"></div>
+<p><span class="pill on">Sistem çalışıyor</span> <span class="pill" id="pSearch">Tsunami Search: kurulu değil</span></p>
+<table class="mono">
+<tr><td>Start Setup 1.0.1.0</td><td>Kurulumu başlatır ve arama motorunu yükler.</td></tr>
+<tr><td>Open the Game 1.0.1.0</td><td>Tonays oyununu açar.</td></tr>
+<tr><td>help</td><td>Komut listesini gösterir.</td></tr>
+</table>
+<p class="mut">Komutları yukarıdaki Coding Area satırına yaz.</p>
+</div></section>
+
+<section id="v-setup" class="v"><div class="wrap">
+<h2 class="mono">Kurulum 1.0.1.0</h2>
+<div class="bar"><i id="pb"></i></div>
+<ul id="steps" class="mono" style="padding:0"></ul>
+</div></section>
+
+<section id="v-search" class="v"><div class="wrap">
+<h2 class="mono">Tsunami Search</h2>
+<form class="sbox" id="sf"><input id="q" placeholder="Bir şey yaz: kedi, ışık hızı, 12*7, saat…" autocomplete="off" aria-label="Ara"><button>Ara</button></form>
+<div id="res"><p class="mut">Cevabını merak ettiğin şeyi yaz. İşlem de yazabilirsin (ör. 25*4+3).</p></div>
+</div></section>
+
+<section id="v-game" class="v"><div class="wrap">
+<div class="gh mono"><b>Tonays</b><span>Boşluk / ↑ / dokun: zıpla</span><button class="g" id="gx">Çık (Esc)</button></div>
+<canvas id="cv" width="640" height="360" aria-label="Tonays oyunu"></canvas>
+</div></section>
+
+<script>
+(function(){
+var $=function(i){return document.getElementById(i)};
+var installed=false,timer=null;
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function show(v){
+  document.body.dataset.v=v;
+  ['code','home','setup','search','game'].forEach(function(n){$('v-'+n).classList.toggle('on',n===v)});
+  if(v!=='game')gm.on=false;
+  if(v==='search')setTimeout(function(){$('q').focus()},50);
+  if(v==='code')setTimeout(function(){$('in1').focus()},50);
+  if(v==='home'){$('pSearch').textContent='Tsunami Search: '+(installed?'kurulu':'kurulu değil');$('pSearch').className='pill'+(installed?' on':'');tick()}
+  window.scrollTo(0,0);
+}
+function tick(){$('clock').textContent=new Date().toLocaleString('tr-TR',{dateStyle:'full',timeStyle:'medium'})}
+setInterval(function(){if(document.body.dataset.v==='home')tick()},1000);
+
+/* ---- Coding Area ---- */
+function say(t,c){var d=document.createElement('div');d.className=c||'';d.textContent=t;var l=$('log');l.appendChild(d);while(l.children.length>8)l.removeChild(l.firstChild)}
+function run(raw){
+  var c=raw.toLowerCase().replace(/["“”'’]/g,'').replace(/\s+/g,' ').trim();
+  if(!c)return;
+  if(c==='start the tsunami 1.0.1.0'){show('home')}
+  else if(c==='start setup 1.0.1.0'){setup()}
+  else if(c==='open the game 1.0.1.0'){show('game');gStart()}
+  else if(c==='help'){say('› Start the Tsunami 1.0.1.0   ana ekran','mut');say('› Start Setup 1.0.1.0         kurulum + arama motoru','mut');say('› Open the Game 1.0.1.0        Tonays oyunu','mut')}
+  else if(c==='clear'){$('log').innerHTML=''}
+  else{show('code');say('Hata: "'+raw.trim()+'" tanınmadı. Yardım için help yaz.','err')}
+}
+['in1','in2'].forEach(function(id){
+  $(id).addEventListener('keydown',function(e){
+    if(e.key==='Enter'){var v=this.value;this.value='';if(id==='in2'&&!/^(start|open|help|clear)/i.test(v.trim())&&v.trim()){show('code')}run(v)}
+  });
+});
+
+/* ---- Setup ---- */
+function setup(){
+  show('setup');clearInterval(timer);
+  var S=['Diskler hazırlanıyor','Çekirdek dosyaları kopyalanıyor','Tsunami Search kuruluyor','Sistem ayarları yapılıyor','Kurulum tamamlanıyor'],i=0;
+  var ul=$('steps');$('pb').style.width='0';
+  function paint(){ul.innerHTML=S.map(function(s,k){return'<li class="'+(k<i?'d':k===i?'c':'')+'">'+s+'</li>'}).join('');$('pb').style.width=(i/S.length*100)+'%'}
+  paint();
+  timer=setInterval(function(){
+    i++;paint();
+    if(i>=S.length){clearInterval(timer);installed=true;setTimeout(function(){if(document.body.dataset.v==='setup')show('search')},900)}
+  },900);
+}
+
+/* ---- Arama motoru (yerel bilgi tabanı) ---- */
+var KB=[
+['Tsunami (dalga)',['tsunami','dalga','deprem'],'Tsunami; deprem, sualtı heyelanı veya yanardağ patlaması gibi nedenlerle oluşan dev deniz dalgası dizisidir. Açık denizde saatte yaklaşık 700–800 km hızla ilerleyebilir, kıyıya yaklaştıkça yükselir.'],
+['Tsunami 0.2',['tsunami 0.2','isletim','sistem'],'Tsunami 0.2, komutlarla çalışan küçük bir işletim sistemidir. Coding Area’ya komut yazarak ana ekranı, kurulumu ve Tonays oyununu açarsın.'],
+['Tonays',['tonays','oyun','kedi oyun'],'Tonays, bir kedinin pikseller halinde varillerin üzerinden atladığı sonsuz koşu platform oyunudur. Komut: Open the Game 1.0.1.0'],
+['Kedi',['kedi','kedinin','miyav'],'Evcil kediler günde 12–16 saat uyuyabilir. Yüksekten düşerken havada dönerek ayak üstü inme becerileriyle bilinirler.'],
+['Ankara',['ankara','baskent'],'Ankara, Türkiye’nin başkentidir.'],
+['İstanbul',['istanbul','bogaz'],'İstanbul, Türkiye’nin en kalabalık şehridir ve Boğaz ile Asya ile Avrupa arasında uzanır.'],
+['Mustafa Kemal Atatürk',['ataturk','mustafa kemal','cumhuriyet'],'Mustafa Kemal Atatürk (1881–1938), Türkiye Cumhuriyeti’nin kurucusu ve ilk cumhurbaşkanıdır.'],
+['Işık hızı',['isik hizi','isik','hiz'],'Işığın boşluktaki hızı saniyede yaklaşık 299.792 km’dir.'],
+['Pi sayısı',['pi','cevre','daire'],'Pi (π), bir dairenin çevresinin çapına oranıdır: yaklaşık 3,14159.'],
+['Güneş Sistemi',['gunes sistemi','gezegen','gunes'],'Güneş Sistemi’nde 8 gezegen vardır: Merkür, Venüs, Dünya, Mars, Jüpiter, Satürn, Uranüs ve Neptün.'],
+['Dünya',['dunya','yil'],'Dünya, Güneş’e en yakın üçüncü gezegendir. Güneş çevresindeki turu yaklaşık 365,25 gün sürer.'],
+['Mars',['mars','kirmizi gezegen'],'Mars, Güneş’ten sayılınca dördüncü gezegendir ve yüzeyindeki demir oksit nedeniyle kırmızı görünür.'],
+['Ay',['ay','uzaklik'],'Ay, Dünya’ya ortalama yaklaşık 384.400 km uzaklıktadır.'],
+['Everest',['everest','dag','yuksek'],'Everest Dağı, deniz seviyesinden yaklaşık 8.849 metre yüksekliğiyle dünyanın en yüksek dağıdır.'],
+['Pasifik Okyanusu',['pasifik','okyanus','deniz'],'Pasifik, dünyanın en büyük ve en derin okyanusudur.'],
+['Su',['su','kaynama','donma'],'Su, deniz seviyesi basıncında 100 °C’de kaynar ve 0 °C’de donar.'],
+['JavaScript',['javascript','js'],'JavaScript, web sayfalarını etkileşimli yapan, tarayıcılarda çalışan bir programlama dilidir. Tsunami 0.2 de onunla yazıldı.'],
+['HTML',['html','web sayfasi'],'HTML, web sayfalarının yapısını tanımlayan işaretleme dilidir.'],
+['Python',['python','yazilim'],'Python, okunaklı söz dizimiyle bilinen, veri bilimi ve otomasyonda yaygın bir programlama dilidir.'],
+['İşletim sistemi nedir?',['isletim sistemi','windows','donanim'],'İşletim sistemi, donanımı yöneten ve programların çalışmasını sağlayan temel yazılımdır. Örnekler: Windows, Linux, macOS, Android.'],
+['Linux',['linux','linus','cekirdek'],'Linux, Linus Torvalds’ın 1991’de başlattığı açık kaynaklı bir işletim sistemi çekirdeğidir.'],
+['Yapay zekâ',['yapay zeka','ai','claude'],'Yapay zekâ, öğrenme, akıl yürütme ve dil anlama gibi görevleri yapabilen bilgisayar sistemlerinin genel adıdır.']
+];
+function nz(s){return s.toLocaleLowerCase('tr').replace(/ı/g,'i').replace(/ş/g,'s').replace(/ğ/g,'g').replace(/ü/g,'u').replace(/ö/g,'o').replace(/ç/g,'c').replace(/[^a-z0-9 .+\-*\/()%^,]/g,' ')}
+function card(t,a){return'<div class="ans"><h3>'+esc(t)+'</h3><p>'+esc(a)+'</p></div>'}
+function search(raw){
+  var q=raw.trim();if(!q)return;
+  var out='',n=nz(q).trim();
+  if(/^[\d\s+\-*\/().,%^]+$/.test(n)&&/[+\-*\/%^]/.test(n)){
+    try{var r=Function('"use strict";return ('+n.replace(/,/g,'.').replace(/\^/g,'**')+')')();
+      if(isFinite(r)){$('res').innerHTML=card('Hesap',q+' = '+Math.round(r*1e10)/1e10);return}}catch(e){}
+  }
+  var tk=n.split(/\s+/).filter(Boolean);
+  if(tk.some(function(t){return t==='saat'||t==='tarih'||t==='bugun'})){
+    $('res').innerHTML=card('Şu an',new Date().toLocaleString('tr-TR',{dateStyle:'full',timeStyle:'medium'}));return}
+  var sc=KB.map(function(e,idx){
+    var s=0;e[1].forEach(function(k){
+      if(n.indexOf(k)>-1&&k.length>2)s+=k.length+3;
+      else tk.forEach(function(t){if(t===k)s+=4;else if(t.length>=4&&k.length>=4&&(k.indexOf(t)===0||t.indexOf(k)===0))s+=3})
+    });return{i:idx,s:s}}).filter(function(x){return x.s>0}).sort(function(a,b){return b.s-a.s});
+  if(!sc.length){
+    $('res').innerHTML='<div class="ans"><h3>Sonuç bulunamadı</h3><p>“'+esc(q)+'” için Tsunami Search’te cevap yok. Başka kelimelerle dene ya da web’de ara.</p><p style="margin-top:10px"><a href="https://duckduckgo.com/?q='+encodeURIComponent(q)+'" target="_blank" rel="noopener noreferrer" style="color:var(--acc)">Web’de ara</a></p></div>';return}
+  out=card(KB[sc[0].i][0],KB[sc[0].i][2]);
+  var rel=sc.slice(1,4);
+  if(rel.length)out+='<div class="rel">'+rel.map(function(x){return'<button class="g" data-t="'+esc(KB[x.i][0])+'">'+esc(KB[x.i][0])+'</button>'}).join('')+'</div>';
+  $('res').innerHTML=out;
+}
+$('sf').addEventListener('submit',function(e){e.preventDefault();search($('q').value)});
+$('res').addEventListener('click',function(e){var t=e.target.getAttribute&&e.target.getAttribute('data-t');if(t){$('q').value=t;search(t)}});
+
+/* ---- Tonays ---- */
+var cv=$('cv'),cx=cv.getContext('2d'),W=640,H=360,GY=300,SC=3;
+var PAL={o:'#f29a3a',d:'#3a2412',k:'#101010',p:'#ff8fa3',w:'#ffffff',b:'#a8643a',g:'#6b7a8f',l:'#c98a56'};
+var HEAD=['.........dd.dd','........dooood','........dkookd','d.......doppod'];
+var BODY=['dod.ooooooooodd','.ddooooooooood.','..dooooooooood.','...dddddddddd..'];
+BODY=['dodooooooooodd','.ddooooooooood','..dooooooooood','..dddddddddd..'].map(function(r,i){return i===0?'dodooooooooodd':r});
+var LA=['..oo......oo..','..dd......dd..'],LB=['....oo..oo....','....dd..dd....'],LJ=['...oooooooo...','....dddddd....'];
+var BAR=['dddddddddd','dbbbbbbbbd','dbbbbbbbbd','gggggggggg','dbbbbbbbbd','dbblbbbbbd','dbbbbbbbbd','dbbbbbbbbd','gggggggggg','dbbbbbbbbd','dbbbbbbbbd','dddddddddd'];
+function spr(rows,x,y){for(var j=0;j<rows.length;j++){var r=rows[j];for(var i=0;i<r.length;i++){var c=PAL[r[i]];if(c){cx.fillStyle=c;cx.fillRect(Math.round(x+i*SC),Math.round(y+j*SC),SC,SC)}}}}
+var gm={on:false,s:null,raf:0,last:0,best:0};
+try{gm.best=+localStorage.getItem('tonays-best')||0}catch(e){}
+function gStart(){
+  gm.s={y:GY-30,vy:0,obs:[],sp:5,d:0,next:260,dead:false,sc:0,cl:[[60,50],[300,80],[520,40]]};
+  gm.on=true;gm.last=performance.now();cancelAnimationFrame(gm.raf);gm.raf=requestAnimationFrame(loop)
+}
+function act(){var s=gm.s;if(!s)return;if(s.dead){gStart();return}if(s.y>=GY-30)s.vy=-11.5}
+function loop(t){
+  if(!gm.on)return;
+  var f=Math.min(2.5,(t-gm.last)/16.67);gm.last=t;var s=gm.s;
+  if(!s.dead){
+    s.sp=5+Math.min(6,s.d/3000);s.d+=s.sp*f;s.sc=Math.floor(s.d/10);
+    s.vy+=.62*f;s.y+=s.vy*f;if(s.y>=GY-30){s.y=GY-30;s.vy=0}
+    s.next-=s.sp*f;
+    if(s.next<=0){var n=Math.random()<.3?2:1;if(s.d>4000&&Math.random()<.15)n=3;
+      for(var k=0;k<n;k++)s.obs.push({x:W+10+k*30});s.next=45*s.sp+80+Math.random()*220}
+    s.obs.forEach(function(o){o.x-=s.sp*f});
+    s.obs=s.obs.filter(function(o){return o.x>-40});
+    var ax=80+8,ay=s.y+6,aw=42-14,ah=30-8;
+    s.obs.forEach(function(o){if(ax<o.x+28&&ax+aw>o.x+2&&ay<GY-2&&ay+ah>GY-34){s.dead=true;
+      if(s.sc>gm.best){gm.best=s.sc;try{localStorage.setItem('tonays-best',gm.best)}catch(e){}}}});
+    s.cl.forEach(function(c){c[0]-=.3*f;if(c[0]<-60)c[0]=W+20});
+  }
+  draw(s);gm.raf=requestAnimationFrame(loop);
+}
+function draw(s){
+  cx.imageSmoothingEnabled=false;
+  var g=cx.createLinearGradient(0,0,0,GY);g.addColorStop(0,'#0b2a4a');g.addColorStop(1,'#1f7a9a');
+  cx.fillStyle=g;cx.fillRect(0,0,W,H);
+  cx.fillStyle='#f4efc8';cx.fillRect(540,30,30,30);cx.fillStyle='#0f3556';cx.fillRect(552,30,12,12);
+  cx.fillStyle='rgba(255,255,255,.18)';s.cl.forEach(function(c){var x=Math.round(c[0]);cx.fillRect(x,c[1],60,12);cx.fillRect(x+12,c[1]-12,30,12)});
+  cx.fillStyle='#0d5b78';cx.fillRect(0,GY-24,W,24);
+  cx.fillStyle='#2aa3c4';var off=Math.floor(s.d/4)%32;for(var x=-32;x<W+32;x+=32){cx.fillRect(x-off,GY-24,16,4)}
+  cx.fillStyle='#d9b779';cx.fillRect(0,GY,W,H-GY);cx.fillStyle='#8a6a3a';cx.fillRect(0,GY,W,4);
+  cx.fillStyle='#b8965a';var o2=Math.floor(s.d)%48;for(var x2=-48;x2<W+48;x2+=48){cx.fillRect(x2-o2+10,GY+22,12,6);cx.fillRect(x2-o2+30,GY+42,12,6)}
+  s.obs.forEach(function(o){spr(BAR,o.x,GY-36)});
+  var air=s.y<GY-30,leg=air?LJ:(Math.floor(s.d/40)%2?LB:LA);
+  spr(HEAD.concat(BODY).concat(leg),80,s.y);
+  cx.font='bold 18px ui-monospace,Consolas,monospace';cx.fillStyle='#fff';cx.textAlign='left';
+  cx.fillText('Skor '+s.sc,16,28);cx.textAlign='right';cx.fillText('En iyi '+gm.best,W-16,28);
+  if(s.dead){cx.fillStyle='rgba(2,16,26,.7)';cx.fillRect(0,110,W,110);cx.fillStyle='#fff';cx.textAlign='center';
+    cx.font='bold 30px ui-monospace,Consolas,monospace';cx.fillText('Oyun bitti',W/2,160);
+    cx.font='16px ui-monospace,Consolas,monospace';cx.fillText('Tekrar oynamak için Boşluk’a bas veya dokun',W/2,195)}
+}
+document.addEventListener('keydown',function(e){
+  if(document.body.dataset.v!=='game')return;
+  if(e.key==='Escape'){show('code');return}
+  if(e.code==='Space'||e.key==='ArrowUp'||e.key==='w'||e.key==='W'){e.preventDefault();if(!e.repeat)act()}
+});
+cv.addEventListener('pointerdown',function(e){e.preventDefault();act()});
+$('gx').addEventListener('click',function(){show('code')});
+say('Tsunami 0.2 hazır.','ok');
+})();
+</script>
+</body>
+</html>
