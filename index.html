@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8"><title>Tsunami 0.8 Trauber</title>
+<meta name="claude:search" content="Tsunami 0.8 Trauber is a Windows 98 style toy operating system in the browser. It boots with green matrix code, then offers a text editor, paint app, a pixel stickman fighting game, a code editor for the Trauber Language, settings and an octopus open world game.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--g:#c0c0c0;--t:#000;--n:#000080;--w:#008080;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html,body{height:100%;margin:0;background:#000;overflow:hidden;font:12px "MS Sans Serif",Tahoma,Arial,sans-serif;color:var(--t)}
+*{box-sizing:border-box}
+#boot{position:fixed;inset:0;background:#000}
+#mx{position:absolute;inset:0;width:100%;height:100%}
+#term{position:absolute;left:4%;top:8%;right:4%;color:#0f0;font:16px "Courier New",monospace;text-shadow:0 0 6px #0f0;background:rgba(0,0,0,.65);padding:12px;max-width:640px}
+#term input{background:transparent;border:0;border-bottom:1px solid #0f0;color:#0f0;font:inherit;outline:0;width:70%}
+#desk{position:fixed;inset:0;background:var(--w);display:none}
+.ic{position:absolute;width:84px;text-align:center;color:#fff;cursor:pointer;user-select:none}
+.ic i{display:block;font-style:normal;font-size:30px;line-height:40px}
+.ic:hover span{background:var(--n)}
+#bar{position:absolute;left:0;right:0;bottom:0;height:34px;background:var(--g);border-top:2px solid #fff;display:flex;gap:4px;align-items:center;padding:2px 4px;z-index:9999}
+.b{background:var(--g);border:2px solid;border-color:#fff #404040 #404040 #fff;padding:2px 8px;font:inherit;cursor:pointer;color:#000}
+.b:active,.b.on{border-color:#404040 #fff #fff #404040}
+#tasks{display:flex;gap:3px;flex:1;overflow:hidden}
+#cmd{width:150px;border:2px solid;border-color:#404040 #fff #fff #404040;font:inherit;padding:2px}
+#clk{border:2px solid;border-color:#808080 #fff #fff #808080;padding:3px 8px}
+#menu{position:absolute;left:2px;bottom:34px;width:190px;background:var(--g);border:2px solid;border-color:#fff #404040 #404040 #fff;display:none;z-index:9999}
+#menu div{padding:7px 12px;cursor:pointer}#menu div:hover{background:var(--n);color:#fff}
+.win{position:absolute;background:var(--g);border:2px solid;border-color:#fff #404040 #404040 #fff;box-shadow:1px 1px 0 #000;max-width:100%}
+.tt{background:linear-gradient(90deg,var(--n),#1084d0);color:#fff;font-weight:bold;padding:3px 4px;display:flex;justify-content:space-between;cursor:move;user-select:none}
+.tt button{width:18px;height:16px;padding:0;line-height:12px}
+.bd{padding:6px}
+textarea{width:100%;font:13px "Courier New",monospace;border:2px solid;border-color:#404040 #fff #fff #404040}
+canvas{display:block;border:2px solid;border-color:#404040 #fff #fff #404040;max-width:100%}
+.pix{image-rendering:pixelated}
+.sw{width:20px;height:20px;display:inline-block;border:1px solid #000;cursor:pointer;margin:1px}
+pre{margin:4px 0;background:#000;color:#0f0;padding:6px;font:12px "Courier New",monospace;min-height:60px;max-height:110px;overflow:auto}
+</style></head><body>
+<div id="boot"><canvas id="mx"></canvas>
+<div id="term"><div>TSUNAMI 0.8 TRAUBER</div><div>Trauber Language Kernel yüklendi.</div><div id="log"></div>
+<div>&gt; <input id="bi" autocomplete="off" autofocus placeholder="Start Setup"></div></div></div>
+<div id="desk"><div id="menu"></div><div id="bar"><button class="b" id="st"><b>⊞ Başlat</b></button><div id="tasks"></div><input id="cmd" placeholder="Komut yaz..." autocomplete="off"><div id="clk"></div></div></div>
+<script>
+const $=s=>document.querySelector(s);let ready=false,z=10,n=0,K={};
+addEventListener('keydown',e=>{K[e.key.toLowerCase()]=1;if(' ,ArrowUp,ArrowDown,ArrowLeft,ArrowRight'.includes(e.key)&&document.activeElement.tagName=='BODY')e.preventDefault()});
+addEventListener('keyup',e=>K[e.key.toLowerCase()]=0);
+const mc=$('#mx'),mg=mc.getContext('2d');let cols,dr;
+function mi(){mc.width=innerWidth;mc.height=innerHeight;cols=Math.floor(mc.width/14);dr=Array(cols).fill(0).map(()=>Math.random()*50)}mi();addEventListener('resize',mi);
+const ch='01{}<> =;trauber#$%'.replaceAll(' ', '').split('');
+const mt=setInterval(()=>{mg.fillStyle='rgba(0,0,0,.08)';mg.fillRect(0,0,mc.width,mc.height);mg.fillStyle='#0f0';mg.font='14px monospace';
+dr.forEach((y,i)=>{mg.fillText(ch[Math.random()*ch.length|0],i*14,y*14);dr[i]=y*14>mc.height&&Math.random()>.975?0:y+1})},50);
+const apps={'zebrush':zebrush,'crayon':crayon,'open the game':sebizh,'coding area':coding,'fedrish 1.0':fedrish,'wegger 1.0':wegger};
+function say(t){$('#log').innerHTML+='<div>'+t+'</div>'}
+function cmd(t){t=t.trim().toLowerCase();if(!t)return;
+if(t=='start setup'){if(ready)return;say('&gt; Start Setup');let s=['Diskler taranıyor...','Trauber Language derleyicisi kuruluyor...','Zebrush, Crayon, Sebizh, Wegger kopyalanıyor...','Fedrish 1.0 ayarları yazılıyor...'],i=0;
+const p=setInterval(()=>{if(i<s.length)say('[ OK ] '+s[i++]);else{clearInterval(p);say('Kurulum tamam. Tsunami başlıyor...');setTimeout(desk,900)}},700);return}
+if(t=='reboot')return location.reload();
+if(!ready)return say('Önce <b>Start Setup</b> yazın.');
+if(apps[t])return apps[t]();
+if(t=='help')return win('Yardım',300,200,'<pre>Start Setup\nZebrush\nCrayon\nOpen the Game\nCoding Area\nFedrish 1.0\nWegger 1.0\nreboot</pre>');
+}
+$('#bi').addEventListener('keydown',e=>{if(e.key=='Enter'){cmd(e.target.value);e.target.value=''}});
+$('#cmd').addEventListener('keydown',e=>{if(e.key=='Enter'){cmd(e.target.value);e.target.value=''}});
+function desk(){clearInterval(mt);ready=true;$('#boot').style.display='none';$('#desk').style.display='block';
+[['✎','Zebrush'],['🖍','Crayon'],['⚔','Open the Game'],['⌨','Coding Area'],['⚙','Fedrish 1.0'],['🐙','Wegger 1.0']].forEach((a,i)=>{
+const d=document.createElement('div');d.className='ic';d.style.left=(12+(i%2)*90)+'px';d.style.top=(12+(i>>1)*84)+'px';d.innerHTML='<i>'+a[0]+'</i><span>'+ (a[1]=='Open the Game'?'Sebizh':a[1])+'</span>';d.onclick=()=>cmd(a[1]);$('#desk').append(d)});
+$('#menu').innerHTML=['Zebrush','Crayon','Open the Game','Coding Area','Fedrish 1.0','Wegger 1.0','Yeniden Başlat'].map(x=>'<div>'+x+'</div>').join('');
+$('#menu').onclick=e=>{if(e.target.tagName=='DIV'){$('#menu').style.display='none';cmd(e.target.textContent=='Yeniden Başlat'?'reboot':e.target.textContent)}};
+$('#st').onclick=()=>{const m=$('#menu');m.style.display=m.style.display=='block'?'none':'block'};
+setInterval(()=>$('#clk').textContent=new Date().toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'}),1000)}
+function win(title,w,h,html,init,onclose){const e=document.createElement('div');e.className='win';e.style.cssText=`width:${w}px;left:${40+(n%6)*30+100}px;top:${20+(n++%6)*26}px;z-index:${++z}`;
+e.innerHTML=`<div class="tt"><span>${title}</span><button class="b">x</button></div><div class="bd">${html}</div>`;$('#desk').append(e);
+const tb=document.createElement('button');tb.className='b';tb.textContent=title;$('#tasks').append(tb);
+const f=()=>{e.style.zIndex=++z};e.onmousedown=f;tb.onclick=()=>{e.style.display=e.style.display=='none'?'block':'none';f()};
+e.alive=true;e.querySelector('button').onclick=()=>{e.alive=false;onclose&&onclose();e.remove();tb.remove()};
+const t=e.querySelector('.tt');t.onmousedown=ev=>{if(ev.target.tagName=='BUTTON')return;const dx=ev.clientX-e.offsetLeft,dy=ev.clientY-e.offsetTop;
+const mv=m=>{e.style.left=m.clientX-dx+'px';e.style.top=m.clientY-dy+'px'},up=()=>{removeEventListener('mousemove',mv);removeEventListener('mouseup',up)};addEventListener('mousemove',mv);addEventListener('mouseup',up)};
+init&&init(e);return e}
+function zebrush(){win('Zebrush - Not Defteri',420,300,'<textarea rows="14" placeholder="Buraya yazın..."></textarea>')}
+function crayon(){const cs=['#000','#f00','#0a0','#00f','#ff0','#f80','#a0f','#fff'];
+win('Crayon - Resim',380,330,`<div>${cs.map(c=>`<span class="sw" style="background:${c}" data-c="${c}"></span>`).join('')} <button class="b" id="cl">Temizle</button> <input type="range" min="1" max="20" value="3" id="sz"></div><canvas width="360" height="250" style="background:#fff;cursor:crosshair"></canvas>`,e=>{
+const c=e.querySelector('canvas'),g=c.getContext('2d');let col='#000',d=0;g.lineCap='round';
+e.querySelectorAll('.sw').forEach(s=>s.onclick=()=>col=s.dataset.c);e.querySelector('#cl').onclick=()=>g.clearRect(0,0,360,250);
+const P=ev=>{const r=c.getBoundingClientRect();return[ev.clientX-r.left,ev.clientY-r.top]};
+c.onmousedown=ev=>{d=1;g.beginPath();g.moveTo(...P(ev))};addEventListener('mouseup',()=>d=0);
+c.onmousemove=ev=>{if(!d)return;g.strokeStyle=col;g.lineWidth=e.querySelector('#sz').value;g.lineTo(...P(ev));g.stroke()}})}
+function coding(){win('Coding Area - Trauber Language',420,440,`<textarea rows="9">yaz "Merhaba Tsunami!"
+tekrar 6
+kare i*40 i*15 30 30 orange
+daire i*40+15 120 10 blue
+bitir
+x = 3
+eger x > 2
+yaz "x büyük: " + x
+degilse
+yaz "x küçük"
+bitir</textarea><button class="b">▶ Çalıştır</button> <small>yaz, x = , tekrar N, eger, degilse, bitir, kare x y w h renk, daire x y r renk</small><pre></pre><canvas width="400" height="150" style="background:#fff"></canvas>`,e=>{
+const ta=e.querySelector('textarea'),o=e.querySelector('pre'),cv=e.querySelector('canvas'),g=cv.getContext('2d');
+e.querySelector('button').onclick=()=>{o.textContent='';g.clearRect(0,0,400,150);const v=new Set;
+const js=ta.value.split('\n').map(l=>l.trim()).filter(l=>l&&l[0]!='/').map(l=>{let m;
+if(m=l.match(/^yaz (.*)$/))return`out(${m[1]});`;
+if(m=l.match(/^tekrar (.*)$/))return`for(var i=0;i<(${m[1]});i++){`;
+if(l=='bitir')return'}';if(l=='degilse')return'}else{';
+if(m=l.match(/^eger (.*)$/))return`if(${m[1]}){`;
+if(m=l.match(/^(kare|daire) (.*)$/))return`${m[1]}(${m[2].split(/\s+/).map(a=>/^[\d.i+\-*\/()]+$/.test(a)||v.has(a)?a:JSON.stringify(a)).join(',')});`;
+if(m=l.match(/^(\w+) *=/)){v.add(m[1]);return'var '+l+';'}return l+';'}).join('\n');
+try{new Function('out','kare','daire',js)(t=>o.textContent+=t+'\n',(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(x,y,w,h)},(x,y,r,c)=>{g.fillStyle=c;g.beginPath();g.arc(x,y,r,0,7);g.fill()})}catch(er){o.textContent+='HATA: '+er.message}}})}
+function fedrish(){win('Fedrish 1.0 - Ayarlar',340,330,`<b>Duvar kağıdı</b><br><select><option value="#008080">Turkuaz</option><option value="#000080">Lacivert</option><option value="#006400">Yeşil</option><option value="#000">Siyah</option></select><hr><b>Komutlar</b><pre>Start Setup  - kurulum
+Zebrush      - yazı yazma
+Crayon       - resim çizme
+Open the Game- Sebizh dövüş
+Coding Area  - Trauber kodlama
+Fedrish 1.0  - ayarlar
+Wegger 1.0   - ahtapot oyunu
+help         - yardım
+reboot       - yeniden başlat</pre><button class="b">Yeniden Başlat</button>`,e=>{e.querySelector('select').onchange=x=>$('#desk').style.background=x.target.value;e.querySelector('button').onclick=()=>location.reload()})}
+function sebizh(){let raf;win('Sebizh - Piksel Dövüş',650,430,'<canvas width="320" height="180" class="pix" style="width:640px;max-width:100%;background:#000"></canvas><small>← → hareket, Boşluk: yumruk, Enter: yeniden</small>',e=>{
+const c=e.querySelector('canvas'),g=c.getContext('2d');let p,r,sc=0,lv=1,over=0;
+const rs=()=>{p={x:60,hp:100,a:0,f:1};r={x:250,hp:60+lv*20,m:60+lv*20,a:0,cd:60,f:-1}};rs();
+const hit=(a,b,dmg)=>{if(Math.abs(a.x-b.x)<34&&(b.x-a.x)*a.f>0){b.hp-=dmg}};
+function man(x,f,a){g.fillStyle='#fff';g.fillRect(x-4,100,8,8);g.fillRect(x-1,108,2,20);g.fillRect(x-1,128,2,14);g.fillRect(x-6,142,5,2);
+for(let i=0;i<14;i++){g.fillRect(x-i/2,128+i,2,2);g.fillRect(x+i/2,128+i,2,2)}g.fillRect(x+(a?f*16:0)-1,114,a?14:2,2);g.fillRect(x-f*6,114,2,10)}
+function bot(x,f,a){g.fillStyle='#f33';g.fillRect(x-9,100,18,14);g.fillStyle='#ff0';g.fillRect(x-5,104,3,3);g.fillRect(x+2,104,3,3);g.fillStyle='#999';g.fillRect(x-8,114,16,20);g.fillRect(x-8,134,5,10);g.fillRect(x+3,134,5,10);g.fillRect(x+(a?f*18:f*8)-2,118,a?16:6,5);g.fillRect(x-4,96,2,4)}
+function bar(x,h,m,col){g.fillStyle='#444';g.fillRect(x,8,120,8);g.fillStyle=col;g.fillRect(x,8,Math.max(0,120*h/m),8)}
+(function L(){if(!e.alive)return;
+if(!over){if(K.arrowleft){p.x-=2;p.f=-1}if(K.arrowright){p.x+=2;p.f=1}p.x=Math.max(10,Math.min(310,p.x));
+if(K[' ']&&p.a<=0){p.a=12;hit(p,r,12+0*lv)}p.a--;
+const d=p.x-r.x;r.f=d>0?1:-1;if(Math.abs(d)>30)r.x+=Math.sign(d)*(.6+lv*.15);else if(--r.cd<=0){r.a=10;r.cd=50-lv*3;if(Math.abs(d)<34)p.hp-=6+lv}r.a--;
+if(r.hp<=0){sc++;lv++;rs();p.hp=Math.min(100,p.hp+30)}if(p.hp<=0)over=1}
+else if(K.enter){over=0;sc=0;lv=1;rs()}
+g.fillStyle='#103';g.fillRect(0,0,320,180);g.fillStyle='#fff';for(let i=0;i<20;i++)g.fillRect(i*17%320,i*29%70,1,1);g.fillStyle='#363';g.fillRect(0,144,320,36);
+man(p.x,p.f,p.a>0);bot(r.x,r.f,r.a>0);bar(10,p.hp,100,'#0f0');bar(190,r.hp,r.m,'#f33');
+g.fillStyle='#fff';g.font='8px monospace';g.fillText('Robot: '+sc,140,30);if(over){g.font='14px monospace';g.fillText('OYUN BITTI - Enter',90,80)}
+raf=requestAnimationFrame(L)})()},()=>cancelAnimationFrame(raf))}
+function wegger(){win('Wegger 1.0 - Ahtapot Adası',500,380,'<canvas width="480" height="320" style="background:#1a6fd0"></canvas><small>WASD / oklar: gez, Boşluk: yumruk</small>',e=>{
+const c=e.querySelector('canvas'),g=c.getContext('2d'),R=450,C=500;let p={x:C,y:C,a:0,t:0},sc=0;
+const cols=['#e33','#fa0','#ee3','#a3f','#3c3','#f6a'];
+const np=Array.from({length:16},(_,i)=>{const a=i*2.4,d=60+i*22;return{x:C+Math.cos(a)*d,y:C+Math.sin(a)*d,hp:3,c:cols[i%6],vx:0,vy:0,t:0,dead:0}});
+const tr=Array.from({length:40},(_,i)=>{const a=i*1.7,d=80+(i*37)%330;return{x:C+Math.cos(a)*d,y:C+Math.sin(a)*d}});
+function oct(x,y,t){g.fillStyle='#c3c';for(let i=0;i<8;i++){const a=i*.785+Math.sin(t/8+i)*.3;g.beginPath();g.arc(x+Math.cos(a)*15,y+Math.sin(a)*15,5,0,7);g.fill()}
+g.beginPath();g.arc(x,y,13,0,7);g.fill();g.fillStyle='#fff';g.fillRect(x-7,y-4,5,6);g.fillRect(x+2,y-4,5,6);g.fillStyle='#000';g.fillRect(x-5,y-2,2,3);g.fillRect(x+4,y-2,2,3)}
+(function L(){if(!e.alive)return;p.t++;
+let dx=(K.d||K.arrowright?1:0)-(K.a||K.arrowleft?1:0),dy=(K.s||K.arrowdown?1:0)-(K.w||K.arrowup?1:0);
+p.x+=dx*2.6;p.y+=dy*2.6;const d=Math.hypot(p.x-C,p.y-C);if(d>R-10){p.x=C+(p.x-C)*(R-10)/d;p.y=C+(p.y-C)*(R-10)/d}
+if(K[' ']&&p.a<=0){p.a=14;np.forEach(n=>{if(!n.dead&&Math.hypot(n.x-p.x,n.y-p.y)<46){n.hp--;n.vx=(n.x-p.x)/4;n.vy=(n.y-p.y)/4;if(n.hp<=0){n.dead=300;sc++}}})}p.a--;
+np.forEach(n=>{if(n.dead){if(--n.dead==0){n.hp=3}return}if(--n.t<=0){n.t=60;n.vx=Math.random()*2-1;n.vy=Math.random()*2-1}n.x+=n.vx;n.y+=n.vy;n.vx*=.97;n.vy*=.97;const q=Math.hypot(n.x-C,n.y-C);if(q>R-20){n.x=C+(n.x-C)*(R-20)/q;n.y=C+(n.y-C)*(R-20)/q}});
+const ox=p.x-240,oy=p.y-160;g.fillStyle='#1a6fd0';g.fillRect(0,0,480,320);
+g.fillStyle='#2a8ae8';for(let i=0;i<30;i++)g.fillRect((i*97-ox*.5)%480,(i*61+oy*.3)%320+Math.sin(p.t/20+i)*3,18,2);
+g.fillStyle='#e8d080';g.beginPath();g.arc(C-ox,C-oy,R+14,0,7);g.fill();g.fillStyle='#4a9a3a';g.beginPath();g.arc(C-ox,C-oy,R-20,0,7);g.fill();
+tr.forEach(t=>{g.fillStyle='#5a3a1a';g.fillRect(t.x-ox-2,t.y-oy,4,8);g.fillStyle='#1d6a1d';g.beginPath();g.arc(t.x-ox,t.y-oy-4,11,0,7);g.fill()});
+np.forEach(n=>{if(n.dead)return;g.fillStyle='#000';g.beginPath();g.ellipse(n.x-ox,n.y-oy+4,9,6,0,0,7);g.fill();g.fillStyle=n.c;g.beginPath();g.ellipse(n.x-ox,n.y-oy,8,10,0,0,7);g.fill();g.fillStyle='#fdb';g.beginPath();g.arc(n.x-ox,n.y-oy-1,5,0,7);g.fill();g.fillStyle='#f00';g.fillRect(n.x-ox-8,n.y-oy-16,n.hp*5.3,2)});
+oct(240,160,p.t);if(p.a>0){g.strokeStyle='#ff0';g.lineWidth=3;g.beginPath();g.arc(240,160,40-p.a,0,7);g.stroke()}
+g.fillStyle='#000';g.fillRect(4,4,100,16);g.fillStyle='#0f0';g.font='12px monospace';g.fillText('Dövülen: '+sc,10,16);
+requestAnimationFrame(L)})()})}
+</script></body></html>
